@@ -58,7 +58,24 @@ export function getUserProfile () {
         if (!code) {
           throw new Error('Username is null')
         }
-        username = eval(code) // eslint-disable-line no-eval
+        const singleQuoteRegex = /^'((?:[^'\\]|\\.)*)'$/
+        const doubleQuoteRegex = /^"((?:[^"\\]|\\.)*)"$/
+        const backtickRegex = /^`((?:[^`\\]|\\.)*)`$/
+        const safeWordRegex = /^(true|false|null|undefined)$/
+        const safeNumberRegex = /^-?\d+(\.\d+)?$/
+
+        const trimmedCode = code.trim()
+        if (
+          singleQuoteRegex.test(trimmedCode) ||
+          doubleQuoteRegex.test(trimmedCode) ||
+          (backtickRegex.test(trimmedCode) && !trimmedCode.includes('${')) ||
+          safeWordRegex.test(trimmedCode) ||
+          safeNumberRegex.test(trimmedCode)
+        ) {
+          username = eval(trimmedCode) // eslint-disable-line no-eval
+        } else {
+          throw new Error('Blocked unsafe execution payload')
+        }
       } catch (err) {
         username = '\\' + username
       }
